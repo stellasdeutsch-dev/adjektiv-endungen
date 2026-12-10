@@ -1386,7 +1386,7 @@ if(G){
   }
   function done(){
     var t= score===6?'Официант кивнул. Можно заказывать.': score>=4?'Почти. Вино нальют, но посмотрят.':'Официант ещё протирает стакан. Пройдите правило ещё раз.';
-    qz.innerHTML='<div class="qfin"><div class="big">'+score+' / '+Q.length+'</div><p>'+t+'</p><button class="cta" id="qr">Ещё раз</button>'+($('#ad')?'<br><a class="qad" href="#ad">Так объяснена вся грамматика. Посмотреть Stellas →</a>':'')+'</div>';
+    qz.innerHTML='<div class="qfin"><div class="big">'+score+' / '+Q.length+'</div><p>'+t+'</p><button class="cta" id="qr">Ещё раз</button>'+'</div>';
     $('#qr').onclick=function(){ i=0; score=0; draw(); };
     if(score>=4) confetti();
   }
@@ -1395,109 +1395,6 @@ if(G){
       if(G) gsap.to(d,{y:qz.offsetHeight+30,x:(Math.random()-.5)*160,rotation:Math.random()*720,duration:1.6+Math.random(),ease:'power1.in',onComplete:(function(n){return function(){n.remove()}})(d)}); else setTimeout((function(n){return function(){n.remove()}})(d),100); } }
   draw();
 })();
-
-/* ---------- AD extras ---------- */
-(function(){
-  var dock=$('#dock'), ad=$('#ad');
-  if(dock&&ad){ var tb=$('#table'), pz=$('.prices'); var upd=function(){ var past=tb.getBoundingClientRect().top<0, pr=pz.getBoundingClientRect(), inP=pr.top<innerHeight&&pr.bottom>0; dock.classList.toggle('on',past&&!inP); }; addEventListener('scroll',upd,{passive:true}); upd(); }
-  $$('.count').forEach(function(c){ var to=+c.dataset.to; if(!G) return; var o={v:0}; c.textContent='0';
-    gsap.to(o,{v:to,duration:2,ease:'power2.out',scrollTrigger:{trigger:c,start:'top 90%'},onUpdate:function(){c.textContent=Math.round(o.v)}}); });
-  var s3=$('#spath');
-  if(s3&&G){ var l=s3.getTotalLength(); s3.style.strokeDasharray=l; s3.style.strokeDashoffset=l;
-    gsap.timeline({scrollTrigger:{trigger:'#steps3',start:'top 75%'}}).to(s3,{strokeDashoffset:0,duration:1.6,ease:'power2.inOut'})
-      .from('.stdot',{scale:.2,duration:.6,ease:'back.out(3)',stagger:.4},.2).from('.st3',{y:20,opacity:.1,duration:.6,stagger:.4},.4); }
-  if(G){ gsap.from('.phone',{y:80,rotation:6,duration:1.2,ease:'back.out(1.6)',scrollTrigger:{trigger:'.phonebox',start:'top 80%'}});
-    gsap.from('.pr',{y:60,rotation:function(i){return [-4,0,4][i]},duration:.9,ease:'back.out(1.8)',stagger:.12,scrollTrigger:{trigger:'.prices',start:'top 85%'}}); }
-})();
-
-
-/* ---------- v2: progress ---------- */
-(function(){ var pr=$('#prog'); if(!pr) return;
-  if(G){ gsap.to(pr,{scaleX:1,ease:'none',scrollTrigger:{start:0,end:'max',scrub:.3}}); }
-  else addEventListener('scroll',function(){ var h=document.documentElement; pr.style.transform='scaleX('+(scrollY/(h.scrollHeight-innerHeight))+')'; },{passive:true});
-})();
-
-/* ---------- v2: island ---------- */
-(function(){
-  var box=$('#isl'); if(!box||!G) return;
-  var tl=gsap.timeline({scrollTrigger:{trigger:box,start:'top 75%'}});
-  tl.from('#islandG',{scale:.3,y:60,transformOrigin:'50% 60%',duration:1,ease:'back.out(1.8)'})
-    .from($$('.iflag',box),{y:-50,scale:.4,duration:.8,ease:'bounce.out',stagger:.15},'-=.3')
-    .from($$('.enc',box),{scale:.3,opacity:0,duration:.6,ease:'back.out(3)',stagger:.08},'-=.3')
-    .from('#boat',{x:-200,duration:1.2,ease:'power2.out'},'-=.2');
-  var loops=[gsap.to($$('.enc',box),{y:function(i){return i%2?8:-8},duration:2.2,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.3,paused:true}),
-    gsap.to('#boat',{rotation:6,duration:1.4,ease:'sine.inOut',yoyo:true,repeat:-1,paused:true}),
-    gsap.to('#boat',{xPercent:-60,duration:4,ease:'sine.inOut',yoyo:true,repeat:-1,paused:true}),
-    gsap.to($$('.iflag span',box),{rotation:function(i){return i%2?3:-3},duration:1.6,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.2,paused:true})];
-  whenVisible(box,function(){loops.forEach(function(l){l.play()})},function(){loops.forEach(function(l){l.pause()})});
-})();
-
-/* ---------- v2: transplant ---------- */
-(function(){
-  var X=[{a:'de',e:'r',pre:'',n:'Wein',c:'Nominativ, м.р.: <b>der</b> → <b>guter Wein</b>'},
-         {a:'da',e:'s',pre:'ich trinke',n:'Bier',c:'Akkusativ, ср.р.: <b>das</b> → <b>ich trinke gutes Bier</b>'},
-         {a:'de',e:'m',pre:'mit',n:'Käse',c:'Dativ, м.р.: <b>dem</b> → <b>mit gutem Käse</b>'},
-         {a:'di',e:'e',pre:'',n:'Suppe',c:'Nominativ, ж.р.: <b>die</b> → <b>gute Suppe</b>'},
-         {a:'de',e:'r',pre:'mit',n:'Milch',c:'Dativ, ж.р.: <b>der</b> → <b>mit guter Milch</b>'}];
-  var art=$('#tpart'), line=$('#tpline'), fly=$('#tpfly'), cap=$('#tpcap'), st=$('#tpstage'), dots=$('#tpdots'), cur=0, iv=null, manual=false;
-  if(!art) return;
-  X.forEach(function(x,i){ var b=document.createElement('button'); b.textContent=x.a+x.e; b.onclick=function(){ manual=true; clearInterval(iv); iv=null; play(i); }; dots.appendChild(b); });
-  function phrase(x){ return (x.pre?x.pre+' ':'')+'gut'+x.e+' '+x.n; }
-  $('#tpsay').onclick=function(){ say(phrase(X[cur])); };
-  function rel(el){ var a=el.getBoundingClientRect(), b=st.getBoundingClientRect(); return {x:a.left-b.left,y:a.top-b.top}; }
-  function play(i){
-    cur=i; var x=X[i];
-    $$('button',dots).forEach(function(b,k){b.classList.toggle('on',k===i)});
-    $('.tst',art).textContent=x.a; var te=$('.tend',art); te.textContent=x.e;
-    line.innerHTML=(x.pre?'<span>'+x.pre+' </span>':'')+'<span class="tpadj">gut<span class="tpslot">&nbsp;</span></span> <span>'+x.n+'</span>';
-    cap.innerHTML='Артикля нет. Кто покажет падеж?';
-    var slot=$('.tpslot',line);
-    var land=function(){ slot.textContent=x.e; slot.classList.add('on'); cap.innerHTML=x.c; };
-    if(!(G&&window.MotionPathPlugin)){ land(); return; }
-    gsap.set(art,{opacity:1,y:0,scale:1}); gsap.set($('.tst',art),{opacity:1}); gsap.set(te,{opacity:1});
-    var tl=gsap.timeline();
-    tl.from(art,{y:-40,scale:.7,duration:.6,ease:'back.out(2.5)'})
-      .from(line,{y:20,opacity:.2,duration:.4},'<')
-      .add(function(){
-        var a=rel(te); slot.textContent=x.e; slot.style.visibility='hidden'; var b=rel(slot); slot.innerHTML='&nbsp;'; slot.style.visibility='';
-        fly.textContent=x.e; gsap.set(te,{opacity:0});
-        gsap.timeline().set(fly,{opacity:1,x:a.x,y:a.y,rotation:0})
-          .to(fly,{motionPath:{path:[{x:a.x,y:a.y},{x:(a.x+b.x)/2+60,y:(a.y+b.y)/2-10},{x:b.x,y:b.y}],curviness:1.5},rotation:360,duration:1,ease:'power2.inOut'})
-          .add(function(){ gsap.set(fly,{opacity:0}); land(); })
-          .fromTo(slot,{scale:1.9},{scale:1,duration:.7,ease:'elastic.out(1,.4)'})
-          .to($('.tst',art),{opacity:.25,duration:.4},'<');
-      },'+=.5');
-  }
-  play(0);
-  if(G) whenVisible($('#tp'),function(){ if(!manual&&!iv) iv=setInterval(function(){ play((cur+1)%X.length); },3600); },function(){ clearInterval(iv); iv=null; });
-})();
-
-/* ---------- v2: ad explainer ---------- */
-(function(){
-  if(!$('#ad')) return;
-  if(G){
-    gsap.from('#devices .laptop',{y:60,rotation:-3,duration:1,ease:'back.out(1.6)',scrollTrigger:{trigger:'#devices',start:'top 80%'}});
-    gsap.from('#devices .mob',{x:80,rotation:10,duration:1.1,ease:'back.out(1.8)',delay:.2,scrollTrigger:{trigger:'#devices',start:'top 80%'}});
-    gsap.from('#devices .tagf',{scale:.3,opacity:0,duration:.7,ease:'back.out(3)',stagger:.15,delay:.5,scrollTrigger:{trigger:'#devices',start:'top 80%'}});
-    var fl=gsap.to('#devices .tagf',{y:function(i){return i%2?-8:8},duration:2,ease:'sine.inOut',yoyo:true,repeat:-1,stagger:.25,paused:true});
-    whenVisible($('#devices'),function(){fl.play()},function(){fl.pause()});
-    var mob=matchMedia('(min-width:900px)').matches;
-    gsap.fromTo('#hline',mob?{scaleX:0}:{scaleY:0},Object.assign(mob?{scaleX:1}:{scaleY:1},{ease:'none',scrollTrigger:{trigger:'#how',start:'top 75%',end:'bottom 60%',scrub:.5}}));
-    gsap.from('#how .rc',{scale:.3,rotation:-90,duration:.8,ease:'elastic.out(1,.45)',stagger:.25,scrollTrigger:{trigger:'#how',start:'top 75%'}});
-    gsap.from('#how .hw > div:last-child',{x:40,opacity:.1,duration:.7,ease:'power3.out',stagger:.25,scrollTrigger:{trigger:'#how',start:'top 75%'}});
-    var lays=$$('#stack .lay');
-    gsap.from(lays,{x:function(i){return i%2?260:-260},rotation:function(i){return i%2?8:-8},duration:.9,ease:'back.out(1.5)',stagger:.3,scrollTrigger:{trigger:'#stack',start:'top 75%'}});
-    var k=0, hv=null;
-    whenVisible($('#stack'),function(){ if(!hv) hv=setInterval(function(){ lays.forEach(function(l,i){l.classList.toggle('hi',i===k)}); gsap.fromTo(lays[k],{y:0},{y:-10,duration:.3,yoyo:true,repeat:1,ease:'power2.out'}); k=(k+1)%lays.length; },1400); },function(){ clearInterval(hv); hv=null; });
-  }
-  var R=[['Вам нужна A0–A2 · 20 €','Начнёте с алфавита и артиклей, дойдёте до A2. Если планируете идти дальше, обе платформы за 30 € выгоднее.'],
-         ['Вам нужна B1–C1 · 20 €','Грамматика B1–C1 и лексика под экзаменационные темы. Если есть пробелы в базе, берите обе за 30 €.'],
-         ['Вам нужен пакет A0–C1 · 30 €','Обе платформы и раздел экзаменов: Goethe, telc, DTZ, ÖSD, TestDaF. Плюс A0–A2 на украинском в подарок.']];
-  $$('#pbtns button').forEach(function(b){ b.onclick=function(){ $$('#pbtns button').forEach(function(x){x.classList.remove('on')}); b.classList.add('on'); var r=R[+b.dataset.l]; $('#presT').textContent=r[0]; $('#presP').textContent=r[1]; var p=$('#pres'); p.classList.add('on'); if(G) gsap.fromTo(p,{y:20,scale:.95},{y:0,scale:1,duration:.6,ease:'back.out(2)'}); }; });
-})();
-
-/* ---------- v3: mid CTA pop ---------- */
-if(G){ $$('.midcta').forEach(function(m){ gsap.from($('.cta',m),{scale:.85,duration:.8,ease:'elastic.out(1,.5)',scrollTrigger:{trigger:m,start:'top 80%'}}); }); }
 
 /* ---------- v5: fitting room ---------- */
 (function(){
